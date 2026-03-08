@@ -16,7 +16,7 @@
         android:layout_height="36dp"
         android:alpha="0.9"
         android:contentDescription="@string/logo_badge"
-        android:src="@mipmap/ic_launcher_round"
+        android:src="@drawable/logo_badge_transparent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
