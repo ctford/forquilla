@@ -20,9 +20,10 @@ class ReferenceToneDialView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val fontScale = resources.configuration.fontScale
 
-    private var selectedNoteIndex = NOTE_A_INDEX
+    private var selectedNoteIndex = NO_SELECTION
     private var isPlayPressed = false
     private var wasCenterPressed = false
+    private var playEnabled = false
 
     private var noteSelectedListener: ((Int) -> Unit)? = null
     private var playPressedListener: (() -> Unit)? = null
@@ -110,8 +111,8 @@ class ReferenceToneDialView @JvmOverloads constructor(
         color = Color.WHITE
     }
 
-    fun setSelectedNote(noteIndex: Int) {
-        selectedNoteIndex = normalizeNoteIndex(noteIndex)
+    fun setSelectedNote(noteIndex: Int?) {
+        selectedNoteIndex = if (noteIndex == null) NO_SELECTION else normalizeNoteIndex(noteIndex)
         invalidate()
     }
 
@@ -122,6 +123,11 @@ class ReferenceToneDialView @JvmOverloads constructor(
 
     fun setPlayPressed(pressed: Boolean) {
         isPlayPressed = pressed
+        invalidate()
+    }
+
+    fun setPlayEnabled(enabled: Boolean) {
+        playEnabled = enabled
         invalidate()
     }
 
@@ -149,6 +155,7 @@ class ReferenceToneDialView @JvmOverloads constructor(
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                if (!playEnabled) return true
                 if (distance <= centerRadius) {
                     wasCenterPressed = true
                     isPlayPressed = true
@@ -171,6 +178,7 @@ class ReferenceToneDialView @JvmOverloads constructor(
                 val hit = findHitNoteIndex(cx, cy, markerRadius, event.x, event.y)
                 if (hit != null && hit != selectedNoteIndex) {
                     selectedNoteIndex = hit
+                    playEnabled = true
                     noteSelectedListener?.invoke(selectedNoteIndex)
                     invalidate()
                 }
@@ -201,24 +209,26 @@ class ReferenceToneDialView @JvmOverloads constructor(
 
         canvas.drawCircle(cx, cy, radius, ringPaint)
 
-        val selectedAngle = noteIndexToAngleDegrees(selectedNoteIndex)
-        val start = selectedAngle - 10f
-        canvas.drawArc(
-            cx - radius,
-            cy - radius,
-            cx + radius,
-            cy + radius,
-            start,
-            20f,
-            false,
-            selectedRingPaint
-        )
+        if (selectedNoteIndex != NO_SELECTION) {
+            val selectedAngle = noteIndexToAngleDegrees(selectedNoteIndex)
+            val start = selectedAngle - 10f
+            canvas.drawArc(
+                cx - radius,
+                cy - radius,
+                cx + radius,
+                cy + radius,
+                start,
+                20f,
+                false,
+                selectedRingPaint
+            )
+        }
 
         for (i in NOTE_NAMES.indices) {
             val angle = Math.toRadians(noteIndexToAngleDegrees(i).toDouble())
             val mx = cx + markerRadius * cos(angle).toFloat()
             val my = cy + markerRadius * sin(angle).toFloat()
-            val isSelected = i == selectedNoteIndex
+            val isSelected = selectedNoteIndex != NO_SELECTION && i == selectedNoteIndex
             val isSharp = isSharpNote(i)
             val markerPaint = when {
                 isSelected -> noteMarkerSelectedPaint
@@ -244,7 +254,12 @@ class ReferenceToneDialView @JvmOverloads constructor(
         }
 
         val centerRadius = radius * 0.45f
-        canvas.drawCircle(cx, cy, centerRadius, if (isPlayPressed) centerButtonPressedPaint else centerButtonPaint)
+        val buttonPaint = when {
+            !playEnabled -> noteMarkerPaint
+            isPlayPressed -> centerButtonPressedPaint
+            else -> centerButtonPaint
+        }
+        canvas.drawCircle(cx, cy, centerRadius, buttonPaint)
 
         val triangleHalf = centerRadius * 0.28f
         val leftX = cx - triangleHalf * 0.6f
@@ -262,7 +277,7 @@ class ReferenceToneDialView @JvmOverloads constructor(
 
     companion object {
         private val NOTE_NAMES = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-        private const val NOTE_A_INDEX = 9
+        private const val NO_SELECTION = -1
 
         private const val NOTE_MARKER_RADIUS = 24f
         private const val NOTE_HIT_RADIUS = 42f

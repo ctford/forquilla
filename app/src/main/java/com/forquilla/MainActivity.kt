@@ -22,7 +22,6 @@ class MainActivity : AppCompatActivity() {
         private const val MIN_RMS_AMPLITUDE = 600.0
         private const val MIN_CORRELATION_CONFIDENCE = 0.30
         private const val INACTIVE_ALPHA = 0.45f
-        private const val NOTE_A_INDEX = 9
     }
 
     private lateinit var noteTextView: TextView
@@ -34,7 +33,7 @@ class MainActivity : AppCompatActivity() {
     private var recordingThread: Thread? = null
     private lateinit var referenceToneEngine: ReferenceToneEngine
 
-    private var selectedNoteIndex = NOTE_A_INDEX
+    private var selectedNoteIndex: Int? = null
     @Volatile
     private var tonePlaying = false
     @Volatile
@@ -63,15 +62,18 @@ class MainActivity : AppCompatActivity() {
         referenceToneDialView.setLabelColor(noteTextView.currentTextColor)
 
         referenceToneDialView.setSelectedNote(selectedNoteIndex)
+        referenceToneDialView.setPlayEnabled(false)
         referenceToneDialView.setOnNoteSelectedListener { noteIndex ->
             selectedNoteIndex = noteIndex
             referenceToneEngine.setSelectedNote(noteIndex)
+            referenceToneDialView.setPlayEnabled(true)
         }
         referenceToneDialView.setOnPlayPressedListener {
+            val noteIndex = selectedNoteIndex ?: return@setOnPlayPressedListener
             tonePlaying = true
             stopListening()
             applyPitchActiveStyle(active = false)
-            referenceToneEngine.start(selectedNoteIndex)
+            referenceToneEngine.start(noteIndex)
         }
         referenceToneDialView.setOnPlayReleasedListener {
             referenceToneEngine.stopWithRelease {
