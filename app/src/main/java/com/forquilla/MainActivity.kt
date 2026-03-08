@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.forquilla.pitch.PitchMath
+import com.forquilla.ui.CentsDialView
 
 class MainActivity : AppCompatActivity() {
     companion object {
@@ -23,6 +24,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var noteTextView: TextView
     private lateinit var centsTextView: TextView
+    private lateinit var centsDialView: CentsDialView
 
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
@@ -46,6 +48,7 @@ class MainActivity : AppCompatActivity() {
 
         noteTextView = findViewById(R.id.noteTextView)
         centsTextView = findViewById(R.id.centsTextView)
+        centsDialView = findViewById(R.id.centsDialView)
         applyPitchActiveStyle(active = false)
 
         ensureMicPermissionAndStart()
@@ -126,6 +129,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         noteTextView.text = pitch.note
                         centsTextView.text = pitch.centsLabel()
+                        centsDialView.setCents(pitch.cents)
                     }
                 } else {
                     val now = SystemClock.elapsedRealtime()
@@ -231,5 +235,6 @@ class MainActivity : AppCompatActivity() {
         val alpha = if (active) 1.0f else INACTIVE_ALPHA
         noteTextView.alpha = alpha
         centsTextView.alpha = alpha
+        centsDialView.setActive(active)
     }
 }
