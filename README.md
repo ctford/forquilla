@@ -32,3 +32,8 @@ The app intentionally does not show octave.
 - Best results come from steady monophonic tones and a quiet room.
 - This project is intentionally simple and optimized for quick launch and direct feedback.
 - Emulator microphone input can be unstable (lockups, silence, or fixed tones). Use a physical Android device for reliable pitch testing.
+
+## Known limitations
+- Monophonic input only (single dominant note at a time).
+- Autocorrelation approach is intentionally simple and may wobble on noisy or highly harmonic signals.
+- No octave display by design.
