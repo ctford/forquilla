@@ -7,7 +7,6 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.Log
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -16,7 +15,6 @@ import com.forquilla.pitch.PitchMath
 
 class MainActivity : AppCompatActivity() {
     companion object {
-        private const val TAG = "ForquillaPitch"
         private const val STALE_PITCH_MS = 600L
         private const val MIN_RMS_AMPLITUDE = 600.0
         private const val MIN_CORRELATION_CONFIDENCE = 0.30
@@ -114,30 +112,14 @@ class MainActivity : AppCompatActivity() {
         recordingThread = Thread {
             val audioBuffer = ShortArray(bufferSize)
             var lastPitchMs = SystemClock.elapsedRealtime()
-            var sampleCounter = 0
             while (isRecording) {
                 val read = recorder.read(audioBuffer, 0, audioBuffer.size)
                 if (read <= 0) continue
 
                 val estimate = estimateFrequencyHz(audioBuffer, read, sampleRate)
-                sampleCounter++
-                if (sampleCounter % 15 == 0) {
-                    Log.d(
-                        TAG,
-                        "analyze rms=${"%.1f".format(estimate.rms)} conf=${"%.3f".format(estimate.confidence)} " +
-                            "freq=${estimate.frequencyHz?.let { "%.2f".format(it) } ?: "null"} reason=${estimate.reason}"
-                    )
-                }
-
                 if (estimate.frequencyHz != null) {
                     lastPitchMs = SystemClock.elapsedRealtime()
                     val pitch = PitchMath.frequencyToPitch(estimate.frequencyHz)
-                    if (sampleCounter % 10 == 0) {
-                        Log.d(
-                            TAG,
-                            "pitch note=${pitch.note} cents=${pitch.cents} freq=${"%.2f".format(estimate.frequencyHz)}"
-                        )
-                    }
                     runOnUiThread {
                         if (!isPitchActive) {
                             applyPitchActiveStyle(active = true)
@@ -148,7 +130,6 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastPitchMs > STALE_PITCH_MS && isPitchActive) {
-                        Log.d(TAG, "pitch inactive (stale)")
                         runOnUiThread {
                             applyPitchActiveStyle(active = false)
                         }
