@@ -165,6 +165,10 @@ class MainActivity : AppCompatActivity() {
                     lastPitchMs = SystemClock.elapsedRealtime()
                     val pitch = PitchMath.frequencyToPitch(estimate.frequencyHz)
                     runOnUiThread {
+                        if (tonePlaying) {
+                            applyPitchActiveStyle(active = false)
+                            return@runOnUiThread
+                        }
                         if (!isPitchActive) {
                             applyPitchActiveStyle(active = true)
                         }
