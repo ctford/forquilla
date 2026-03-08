@@ -6,6 +6,8 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -13,6 +15,13 @@ import androidx.core.content.ContextCompat
 import com.forquilla.pitch.PitchMath
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        private const val TAG = "ForquillaPitch"
+        private const val STALE_PITCH_MS = 600L
+        private const val MIN_RMS_AMPLITUDE = 600.0
+        private const val MIN_CORRELATION_CONFIDENCE = 0.30
+        private const val INACTIVE_ALPHA = 0.45f
+    }
 
     private lateinit var noteTextView: TextView
     private lateinit var centsTextView: TextView
@@ -21,6 +30,8 @@ class MainActivity : AppCompatActivity() {
     private var recordingThread: Thread? = null
     @Volatile
     private var isRecording = false
+    @Volatile
+    private var isPitchActive = false
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -37,6 +48,7 @@ class MainActivity : AppCompatActivity() {
 
         noteTextView = findViewById(R.id.noteTextView)
         centsTextView = findViewById(R.id.centsTextView)
+        applyPitchActiveStyle(active = false)
 
         ensureMicPermissionAndStart()
     }
@@ -101,16 +113,45 @@ class MainActivity : AppCompatActivity() {
 
         recordingThread = Thread {
             val audioBuffer = ShortArray(bufferSize)
+            var lastPitchMs = SystemClock.elapsedRealtime()
+            var sampleCounter = 0
             while (isRecording) {
                 val read = recorder.read(audioBuffer, 0, audioBuffer.size)
                 if (read <= 0) continue
 
-                val frequency = estimateFrequencyHz(audioBuffer, read, sampleRate)
-                if (frequency != null) {
-                    val pitch = PitchMath.frequencyToPitch(frequency)
+                val estimate = estimateFrequencyHz(audioBuffer, read, sampleRate)
+                sampleCounter++
+                if (sampleCounter % 15 == 0) {
+                    Log.d(
+                        TAG,
+                        "analyze rms=${"%.1f".format(estimate.rms)} conf=${"%.3f".format(estimate.confidence)} " +
+                            "freq=${estimate.frequencyHz?.let { "%.2f".format(it) } ?: "null"} reason=${estimate.reason}"
+                    )
+                }
+
+                if (estimate.frequencyHz != null) {
+                    lastPitchMs = SystemClock.elapsedRealtime()
+                    val pitch = PitchMath.frequencyToPitch(estimate.frequencyHz)
+                    if (sampleCounter % 10 == 0) {
+                        Log.d(
+                            TAG,
+                            "pitch note=${pitch.note} cents=${pitch.cents} freq=${"%.2f".format(estimate.frequencyHz)}"
+                        )
+                    }
                     runOnUiThread {
+                        if (!isPitchActive) {
+                            applyPitchActiveStyle(active = true)
+                        }
                         noteTextView.text = pitch.note
                         centsTextView.text = pitch.centsLabel()
+                    }
+                } else {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastPitchMs > STALE_PITCH_MS && isPitchActive) {
+                        Log.d(TAG, "pitch inactive (stale)")
+                        runOnUiThread {
+                            applyPitchActiveStyle(active = false)
+                        }
                     }
                 }
             }
@@ -136,8 +177,10 @@ class MainActivity : AppCompatActivity() {
         samples: ShortArray,
         length: Int,
         sampleRate: Int
-    ): Double? {
-        if (length < 1024) return null
+    ): EstimateResult {
+        if (length < 1024) {
+            return EstimateResult(frequencyHz = null, rms = 0.0, confidence = 0.0, reason = "too_short")
+        }
 
         val minFrequency = 70.0
         val maxFrequency = 1000.0
@@ -157,7 +200,10 @@ class MainActivity : AppCompatActivity() {
             centered[i] = value
             energy += value * value
         }
-        if (energy < 1e10) return null
+        val rms = kotlin.math.sqrt(energy / length)
+        if (rms < MIN_RMS_AMPLITUDE) {
+            return EstimateResult(frequencyHz = null, rms = rms, confidence = 0.0, reason = "low_rms")
+        }
 
         var bestLag = -1
         var bestCorr = Double.NEGATIVE_INFINITY
@@ -175,11 +221,34 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (bestLag <= 0) return null
+        if (bestLag <= 0) {
+            return EstimateResult(frequencyHz = null, rms = rms, confidence = 0.0, reason = "no_lag")
+        }
 
         val normalized = bestCorr / energy
-        if (normalized < 0.15) return null
+        if (normalized < MIN_CORRELATION_CONFIDENCE) {
+            return EstimateResult(frequencyHz = null, rms = rms, confidence = normalized, reason = "low_conf")
+        }
 
-        return sampleRate.toDouble() / bestLag.toDouble()
+        return EstimateResult(
+            frequencyHz = sampleRate.toDouble() / bestLag.toDouble(),
+            rms = rms,
+            confidence = normalized,
+            reason = "ok"
+        )
+    }
+
+    private data class EstimateResult(
+        val frequencyHz: Double?,
+        val rms: Double,
+        val confidence: Double,
+        val reason: String
+    )
+
+    private fun applyPitchActiveStyle(active: Boolean) {
+        isPitchActive = active
+        val alpha = if (active) 1.0f else INACTIVE_ALPHA
+        noteTextView.alpha = alpha
+        centsTextView.alpha = alpha
     }
 }
