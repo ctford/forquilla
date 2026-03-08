@@ -1,12 +1,14 @@
 package com.forquilla
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
 import android.os.SystemClock
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var centsTextView: TextView
     private lateinit var centsDialView: CentsDialView
     private lateinit var referenceToneDialView: ReferenceToneDialView
+    private lateinit var logoBadgeImageView: ImageView
 
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
@@ -58,8 +61,12 @@ class MainActivity : AppCompatActivity() {
         centsTextView = findViewById(R.id.centsTextView)
         centsDialView = findViewById(R.id.centsDialView)
         referenceToneDialView = findViewById(R.id.referenceToneDialView)
+        logoBadgeImageView = findViewById(R.id.logoBadgeImageView)
         referenceToneEngine = ReferenceToneEngine()
         referenceToneDialView.setLabelColor(noteTextView.currentTextColor)
+        logoBadgeImageView.setOnClickListener {
+            startActivity(Intent(this, AboutActivity::class.java))
+        }
 
         referenceToneDialView.setSelectedNote(selectedNoteIndex)
         referenceToneDialView.setPlayEnabled(false)

@@ -5,4 +5,13 @@
     <string name="listening">Listening...</string>
     <string name="mic_permission_denied">Microphone permission is required.</string>
     <string name="logo_badge">Forquilla logo</string>
+    <string name="about_title">About</string>
+    <string name="about_app_name_label">App name</string>
+    <string name="about_build_label">Build</string>
+    <string name="about_author_label">Author</string>
+    <string name="about_github_label">GitHub</string>
+    <string name="about_author_value">Chris Ford</string>
+    <string name="about_github_url">https://github.com/ctford/forquilla</string>
+    <string name="about_build_value">%1$s (%2$d)</string>
+    <string name="about_close_button">Close</string>
 </resources>
