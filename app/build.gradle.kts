@@ -1,6 +1,45 @@
+import java.io.ByteArrayOutputStream
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+fun gitShortHash(): String {
+    return try {
+        val gitDir = File(rootDir, ".git")
+        if (!gitDir.exists()) return "unknown"
+
+        val headFile = File(gitDir, "HEAD")
+        if (!headFile.exists()) return "unknown"
+
+        val head = headFile.readText().trim()
+        val fullHash = if (head.startsWith("ref: ")) {
+            val refPath = head.removePrefix("ref: ").trim()
+            val refFile = File(gitDir, refPath)
+            if (refFile.exists()) {
+                refFile.readText().trim()
+            } else {
+                val packedRefs = File(gitDir, "packed-refs")
+                if (packedRefs.exists()) {
+                    packedRefs.readLines()
+                        .firstOrNull { it.endsWith(" $refPath") && !it.startsWith("#") && !it.startsWith("^") }
+                        ?.substringBefore(" ")
+                        ?.trim()
+                        ?: "unknown"
+                } else {
+                    "unknown"
+                }
+            }
+        } else {
+            head
+        }
+
+        fullHash.takeIf { it.length >= 7 }?.substring(0, 7) ?: "unknown"
+    } catch (_: Exception) {
+        "unknown"
+    }
 }
 
 android {
@@ -13,6 +52,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1"
+        resValue("string", "git_short_hash", gitShortHash())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

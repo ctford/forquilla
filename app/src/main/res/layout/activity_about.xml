@@ -73,6 +73,25 @@
         app:layout_constraintTop_toBottomOf="@id/authorLabelTextView" />
 
     <TextView
+        android:id="@+id/commitLabelTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/about_commit_label"
+        android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/authorTextView" />
+
+    <TextView
+        android:id="@+id/commitTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/commitLabelTextView" />
+
+    <TextView
         android:id="@+id/githubLabelTextView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -80,7 +99,7 @@
         android:text="@string/about_github_label"
         android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/authorTextView" />
+        app:layout_constraintTop_toBottomOf="@id/commitTextView" />
 
     <TextView
         android:id="@+id/githubTextView"

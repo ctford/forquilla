@@ -16,6 +16,7 @@ class AboutActivity : AppCompatActivity() {
         val appNameTextView: TextView = findViewById(R.id.appNameTextView)
         val buildTextView: TextView = findViewById(R.id.buildTextView)
         val authorTextView: TextView = findViewById(R.id.authorTextView)
+        val commitTextView: TextView = findViewById(R.id.commitTextView)
         val githubTextView: TextView = findViewById(R.id.githubTextView)
         val closeButton: MaterialButton = findViewById(R.id.closeButton)
 
@@ -29,6 +30,7 @@ class AboutActivity : AppCompatActivity() {
             versionCode
         )
         authorTextView.text = getString(R.string.about_author_value)
+        commitTextView.text = getString(R.string.git_short_hash)
         githubTextView.text = getString(R.string.about_github_url)
         githubTextView.movementMethod = LinkMovementMethod.getInstance()
         closeButton.setOnClickListener { finish() }
