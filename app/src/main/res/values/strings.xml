@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Forquilla</string>
+    <string name="waiting_for_note">--</string>
+    <string name="listening">Listening...</string>
+    <string name="mic_permission_denied">Microphone permission is required.</string>
+</resources>
