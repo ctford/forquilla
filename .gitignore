@@ -13,6 +13,9 @@ local.properties
 # OS files
 .DS_Store
 
+# Local Java version pinning
+.java-version
+
 # Keystore/signing
 *.jks
 *.keystore
