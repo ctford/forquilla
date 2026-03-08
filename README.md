@@ -27,6 +27,7 @@ The app intentionally does not show octave.
 - Android SDK root expected by this project: `/opt/homebrew/share/android-commandlinetools`.
 - `local.properties` should contain:
   - `sdk.dir=/opt/homebrew/share/android-commandlinetools`
+- `local.properties` is local-machine config and is intentionally git-ignored.
 
 ## Notes
 - Best results come from steady monophonic tones and a quiet room.
