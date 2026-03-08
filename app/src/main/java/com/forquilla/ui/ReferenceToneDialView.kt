@@ -50,7 +50,14 @@ class ReferenceToneDialView @JvmOverloads constructor(
 
     private val noteTextUnselectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.parseColor("#94A3B8")
+        color = Color.parseColor("#0F172A")
+        textSize = 28f * density * fontScale
+        textAlign = Paint.Align.CENTER
+    }
+
+    private val noteTextSharpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.parseColor("#F8FAFC")
         textSize = 28f * density * fontScale
         textAlign = Paint.Align.CENTER
     }
@@ -58,6 +65,11 @@ class ReferenceToneDialView @JvmOverloads constructor(
     private val noteMarkerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = Color.parseColor("#0F172A")
+    }
+
+    private val noteMarkerNaturalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.parseColor("#E2E8F0")
     }
 
     private val noteMarkerSelectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -69,6 +81,12 @@ class ReferenceToneDialView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 2f * density
         color = Color.parseColor("#334155")
+    }
+
+    private val noteMarkerNaturalStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
+        color = Color.parseColor("#64748B")
     }
 
     private val noteTextBaselineOffset: Float
@@ -200,21 +218,29 @@ class ReferenceToneDialView @JvmOverloads constructor(
             val angle = Math.toRadians(noteIndexToAngleDegrees(i).toDouble())
             val mx = cx + markerRadius * cos(angle).toFloat()
             val my = cy + markerRadius * sin(angle).toFloat()
+            val isSelected = i == selectedNoteIndex
+            val isSharp = isSharpNote(i)
+            val markerPaint = when {
+                isSelected -> noteMarkerSelectedPaint
+                isSharp -> noteMarkerPaint
+                else -> noteMarkerNaturalPaint
+            }
+            val markerStroke = if (isSharp || isSelected) noteMarkerStrokePaint else noteMarkerNaturalStrokePaint
+            val textPaint = when {
+                isSelected -> noteTextSelectedPaint
+                isSharp -> noteTextSharpPaint
+                else -> noteTextUnselectedPaint
+            }
             canvas.drawCircle(
                 mx,
                 my,
                 NOTE_MARKER_RADIUS * density,
-                if (i == selectedNoteIndex) noteMarkerSelectedPaint else noteMarkerPaint
+                markerPaint
             )
-            canvas.drawCircle(mx, my, NOTE_MARKER_RADIUS * density, noteMarkerStrokePaint)
+            canvas.drawCircle(mx, my, NOTE_MARKER_RADIUS * density, markerStroke)
             val tx = mx
             val ty = my + noteTextBaselineOffset
-            canvas.drawText(
-                NOTE_NAMES[i],
-                tx,
-                ty,
-                if (i == selectedNoteIndex) noteTextSelectedPaint else noteTextUnselectedPaint
-            )
+            canvas.drawText(NOTE_NAMES[i], tx, ty, textPaint)
         }
 
         val centerRadius = radius * 0.45f
@@ -250,6 +276,10 @@ class ReferenceToneDialView @JvmOverloads constructor(
         fun noteIndexToAngleDegrees(noteIndex: Int): Float {
             val normalized = normalizeNoteIndex(noteIndex)
             return -90f + normalized * 30f
+        }
+
+        fun isSharpNote(noteIndex: Int): Boolean {
+            return normalizeNoteIndex(noteIndex) in setOf(1, 3, 6, 8, 10)
         }
 
         fun angleToNearestNoteIndex(angleDegrees: Float): Int {
