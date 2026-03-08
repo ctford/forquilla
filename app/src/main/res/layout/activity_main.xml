@@ -10,6 +10,16 @@
     android:paddingBottom="14dp"
     tools:context=".MainActivity">
 
+    <ImageView
+        android:id="@+id/logoBadgeImageView"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:alpha="0.9"
+        android:contentDescription="@string/logo_badge"
+        android:src="@mipmap/ic_launcher_round"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <TextView
         android:id="@+id/noteTextView"
         android:layout_width="wrap_content"
