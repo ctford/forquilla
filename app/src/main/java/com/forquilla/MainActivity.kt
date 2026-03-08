@@ -11,8 +11,10 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.forquilla.audio.ReferenceToneEngine
 import com.forquilla.pitch.PitchMath
 import com.forquilla.ui.CentsDialView
+import com.forquilla.ui.ReferenceToneDialView
 
 class MainActivity : AppCompatActivity() {
     companion object {
@@ -20,14 +22,21 @@ class MainActivity : AppCompatActivity() {
         private const val MIN_RMS_AMPLITUDE = 600.0
         private const val MIN_CORRELATION_CONFIDENCE = 0.30
         private const val INACTIVE_ALPHA = 0.45f
+        private const val NOTE_A_INDEX = 9
     }
 
     private lateinit var noteTextView: TextView
     private lateinit var centsTextView: TextView
     private lateinit var centsDialView: CentsDialView
+    private lateinit var referenceToneDialView: ReferenceToneDialView
 
     private var audioRecord: AudioRecord? = null
     private var recordingThread: Thread? = null
+    private lateinit var referenceToneEngine: ReferenceToneEngine
+
+    private var selectedNoteIndex = NOTE_A_INDEX
+    @Volatile
+    private var tonePlaying = false
     @Volatile
     private var isRecording = false
     @Volatile
@@ -49,6 +58,32 @@ class MainActivity : AppCompatActivity() {
         noteTextView = findViewById(R.id.noteTextView)
         centsTextView = findViewById(R.id.centsTextView)
         centsDialView = findViewById(R.id.centsDialView)
+        referenceToneDialView = findViewById(R.id.referenceToneDialView)
+        referenceToneEngine = ReferenceToneEngine()
+        referenceToneDialView.setLabelColor(noteTextView.currentTextColor)
+
+        referenceToneDialView.setSelectedNote(selectedNoteIndex)
+        referenceToneDialView.setOnNoteSelectedListener { noteIndex ->
+            selectedNoteIndex = noteIndex
+            referenceToneEngine.setSelectedNote(noteIndex)
+        }
+        referenceToneDialView.setOnPlayPressedListener {
+            tonePlaying = true
+            stopListening()
+            applyPitchActiveStyle(active = false)
+            referenceToneEngine.start(selectedNoteIndex)
+        }
+        referenceToneDialView.setOnPlayReleasedListener {
+            referenceToneEngine.stopWithRelease {
+                runOnUiThread {
+                    tonePlaying = false
+                    if (!isFinishing && !isDestroyed) {
+                        ensureMicPermissionAndStart()
+                    }
+                }
+            }
+        }
+
         applyPitchActiveStyle(active = false)
 
         ensureMicPermissionAndStart()
@@ -56,6 +91,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         stopListening()
+        referenceToneEngine.release()
         super.onDestroy()
     }
 
@@ -66,10 +102,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         stopListening()
+        tonePlaying = false
+        referenceToneDialView.setPlayPressed(false)
+        referenceToneEngine.stopImmediately()
         super.onPause()
     }
 
     private fun ensureMicPermissionAndStart() {
+        if (tonePlaying) return
+
         when {
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED -> {
